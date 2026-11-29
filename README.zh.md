@@ -79,6 +79,10 @@ dsh plugin --profile desktop remove dsh-session-delete-lite
 
 支持 DeepSeek Harness `0.2.2-rc.5` 和 `^0.2.3-alpha.2`。已在 `0.2.2-rc.5` 和 `0.2.3-alpha.2` 的 Web 界面实测删除当前会话和切走后的会话。桌面版与 `dsh web` 共用侧栏和会话控制器。
 
+## 收录声明
+
+本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库并展示插件信息。
+
 ## 许可
 
 MIT。

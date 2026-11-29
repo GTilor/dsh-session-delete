@@ -79,6 +79,10 @@ Run `npm test` in the project directory to run the regression tests with tempora
 
 Supports DeepSeek Harness `0.2.2-rc.5` and `^0.2.3-alpha.2`. Deletion of both the current session and a previously opened session was tested end to end in the Web UIs of `0.2.2-rc.5` and `0.2.3-alpha.2`. Desktop and `dsh web` share the sidebar and session controller.
 
+## Listing
+
+This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this repository and display its plugin information.
+
 ## License
 
 MIT.
