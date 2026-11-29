@@ -1,5 +1,9 @@
 # dsh-session-delete-lite
 
+[![npm version](https://img.shields.io/npm/v/dsh-session-delete-lite.svg)](https://www.npmjs.com/package/dsh-session-delete-lite)
+[![npm downloads](https://img.shields.io/npm/dm/dsh-session-delete-lite.svg)](https://www.npmjs.com/package/dsh-session-delete-lite)
+[![license](https://img.shields.io/npm/l/dsh-session-delete-lite.svg)](LICENSE)
+
 一个极简的 DeepSeek Harness（DSH）插件，只提供**从侧栏删除会话**的功能。
 
 [English](README.md)

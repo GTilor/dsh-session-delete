@@ -1,5 +1,9 @@
 # dsh-session-delete-lite
 
+[![npm version](https://img.shields.io/npm/v/dsh-session-delete-lite.svg)](https://www.npmjs.com/package/dsh-session-delete-lite)
+[![npm downloads](https://img.shields.io/npm/dm/dsh-session-delete-lite.svg)](https://www.npmjs.com/package/dsh-session-delete-lite)
+[![license](https://img.shields.io/npm/l/dsh-session-delete-lite.svg)](LICENSE)
+
 A minimal DeepSeek Harness (DSH) plugin that only adds a **Delete session** action to the sidebar.
 
 [简体中文](README.zh.md)
