@@ -24,29 +24,29 @@ dsh-session-delete-lite
 dsh plugin --profile desktop add dsh-session-delete-lite
 ```
 
-需要固定版本时，用 `dsh-session-delete-lite@1.0.2`。
+需要固定版本时，用 `dsh-session-delete-lite@1.0.3`。
 
 ### GitHub
 
 也可以用 GitHub 上的 tag 安装。在 DSH 打开 **插件 → 添加插件**，粘贴：
 
 ```text
-github:GTilor/dsh-session-delete#v1.0.2
+github:GTilor/dsh-session-delete#v1.0.3
 ```
 
 或用命令行：
 
 ```bash
-dsh plugin --profile desktop add github:GTilor/dsh-session-delete#v1.0.2
+dsh plugin --profile desktop add github:GTilor/dsh-session-delete#v1.0.3
 ```
 
-你也可以下载安装包，在 **添加插件** 里填入文件的本地路径。[下载 v1.0.2 安装包](https://github.com/GTilor/dsh-session-delete/releases/download/v1.0.2/dsh-session-delete-lite-1.0.2.tgz)
+你也可以下载安装包，在 **添加插件** 里填入文件的本地路径。[下载 v1.0.3 安装包](https://github.com/GTilor/dsh-session-delete/releases/download/v1.0.3/dsh-session-delete-lite-1.0.3.tgz)
 
 ## 使用演示
 
 从侧栏的 **⋯ → 删除会话** 确认删除正在查看的「周末阅读笔记」。删除成功后，侧栏里还能看到「下周安排」，界面回到同一工作区的新会话。
 
-![从侧栏删除周末阅读笔记，出现会话已删除提示，下周安排仍在列表中](docs/delete-session-demo.gif)
+![从侧栏删除周末阅读笔记，出现会话已删除提示，下周安排仍在列表中](https://raw.githubusercontent.com/GTilor/dsh-session-delete/main/docs/delete-session-demo.gif)
 
 ## 功能
 
@@ -55,7 +55,7 @@ dsh plugin --profile desktop add github:GTilor/dsh-session-delete#v1.0.2
 - 确认框会单独显示会话名，方便点「永久删除」前核对。
 - 删除成功时，顶部会出现带绿色圆勾的「会话已删除」。失败或清理未完成时，顶部会出现琥珀色提示，原因留在确认框内，可以直接重试。
 
-删除会清掉 DSH 为该会话指定的 JSONL 目录、列表登记、投影缓存和溢出的工具结果。默认目录和自定义目录都支持。插件会向 DSH 确认会话记录已经消失，再提示成功。**删除后无法恢复。**
+删除会清掉 DSH 为该会话指定的 JSONL 目录、列表登记、投影缓存和溢出的工具结果（默认 spill 根目录和自定义 spill 根目录）。默认目录和自定义目录都支持。插件会向 DSH 确认会话记录已经消失，再提示成功。**删除后无法恢复。**
 
 SQLite 把多个会话保存在同一个数据库里。遇到这种存储方式，确认框会显示原因，并保留会话和侧栏登记。
 

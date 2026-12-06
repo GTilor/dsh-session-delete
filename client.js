@@ -41,6 +41,7 @@ window.__ModuleLoader__.load({
         sessionChanging: '会话正在打开或删除，请稍后重试。',
         sessionHeld: '会话仍由其他组件持有，释放后可以重试。',
         writerHeld: '另一个进程正在使用这个会话，结束后可以重试。',
+        hostAdmission: '未通过 DeepSeek Harness 的访问校验，请重新打开页面后再试。',
         unsupportedStorage: '此会话没有可单独删除的 JSONL 文件。SQLite 等共享存储暂不支持删除。',
       },
       en: {
@@ -64,6 +65,7 @@ window.__ModuleLoader__.load({
         sessionChanging: 'This session is being opened or deleted. Try again in a moment.',
         sessionHeld: 'Another component is using this session. Try again when it releases the session.',
         writerHeld: 'Another process is using this session. Try again when it releases the session.',
+        hostAdmission: 'DeepSeek Harness could not verify this request. Reopen the page and try again.',
         unsupportedStorage: 'This session has no separate JSONL file. Deletion from shared storage such as SQLite is currently unavailable.',
       },
     }
@@ -75,6 +77,7 @@ window.__ModuleLoader__.load({
       ['session-changing', 'sessionChanging'],
       ['session-held', 'sessionHeld'],
       ['writer-held', 'writerHeld'],
+      ['host-admission', 'hostAdmission'],
     ])
 
     function ensureStyles() {
@@ -277,7 +280,7 @@ window.__ModuleLoader__.load({
 
       const actionLabel = warning === null ? t('confirmAction') : t('retry')
       return h(Modal, {
-        open: true, onClose: close, closeLabel: t('close'),
+        open: true, tone: 'warning', onClose: close, closeLabel: t('close'),
         title: t('confirmTitle'), description: t('confirmDesc'),
         className: 'dsh-sd-dialog', contentClassName: 'dsh-sd-content',
         footer: h(React.Fragment, null,

@@ -24,29 +24,29 @@ For CLI installation, use the command below after quitting the desktop app. Chan
 dsh plugin --profile desktop add dsh-session-delete-lite
 ```
 
-To pin a version, use `dsh-session-delete-lite@1.0.2`.
+To pin a version, use `dsh-session-delete-lite@1.0.3`.
 
 ### GitHub
 
 You can also install from the tagged source. In DSH, open **Plugins → Add plugin** and paste:
 
 ```text
-github:GTilor/dsh-session-delete#v1.0.2
+github:GTilor/dsh-session-delete#v1.0.3
 ```
 
 Or from the CLI:
 
 ```bash
-dsh plugin --profile desktop add github:GTilor/dsh-session-delete#v1.0.2
+dsh plugin --profile desktop add github:GTilor/dsh-session-delete#v1.0.3
 ```
 
-You can download the installer and enter its local path in **Add plugin**. [Download the v1.0.2 installer](https://github.com/GTilor/dsh-session-delete/releases/download/v1.0.2/dsh-session-delete-lite-1.0.2.tgz)
+You can download the installer and enter its local path in **Add plugin**. [Download the v1.0.3 installer](https://github.com/GTilor/dsh-session-delete/releases/download/v1.0.3/dsh-session-delete-lite-1.0.3.tgz)
 
 ## Demo
 
 The demo deletes the open **Reading Notes** session from its sidebar menu. After confirmation, **Next Week** stays in the list and Harness opens a new session in the same workspace.
 
-![Deleting Reading Notes from the sidebar and seeing Next Week remain](docs/delete-session-demo.en.gif)
+![Deleting Reading Notes from the sidebar and seeing Next Week remain](https://raw.githubusercontent.com/GTilor/dsh-session-delete/main/docs/delete-session-demo.en.gif)
 
 ## What it does
 
@@ -55,7 +55,7 @@ The demo deletes the open **Reading Notes** session from its sidebar menu. After
 - Shows the session name in the confirmation dialog so you can check it before choosing **Delete permanently**.
 - Shows a green check at the top when the session is deleted. If deletion fails or cleanup is incomplete, an amber notice appears and the dialog keeps the reason visible so you can retry.
 
-Deletion removes the JSONL directory DSH identifies for the session, its workspace-list entry, its projection cache and its spilled tool results. Both default and custom directories are supported. The plugin checks with DSH that the record is gone before reporting success. **Deletion is permanent.**
+Deletion removes the JSONL directory DSH identifies for the session, its workspace-list entry, its projection cache and its spilled tool results (the default spill root and a configured spill root). Both default and custom directories are supported. The plugin checks with DSH that the record is gone before reporting success. **Deletion is permanent.**
 
 SQLite stores multiple sessions in a shared database. For those sessions, the dialog explains the storage limitation and preserves both the history and the sidebar entry.
 

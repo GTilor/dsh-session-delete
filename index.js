@@ -15,6 +15,7 @@ import { createWebAgentAccess } from './web-agents.js'
 const DELETE_ROUTE = '/_dsh-session-delete/delete'
 const SESSION_ID_RE = /^session-[0-9a-fA-F-]{36}$/
 const SPILL_ROOT_RE = /^dsh-spill-[A-Za-z0-9_-]{6}$/
+const SPILL_SESSION_RE = /^session-[0-9a-f]{12}$/
 const STAGING_DIR = '.dsh-session-delete'
 
 const dshHome = () => {
@@ -143,6 +144,27 @@ async function eraseSessionDirs(root, sessionDir, parentPattern) {
   return complete
 }
 
+/** 直接清理 spill 根目录下的目标会话目录（也覆盖自定义 spill root）。 */
+async function eraseSpillSessionDirs(root, sessionId) {
+  let dirs
+  try {
+    dirs = await listDirectories(root)
+  } catch (error) {
+    opLog(`spill 目录读取失败 ${root}: ${error?.message ?? error}`)
+    return false
+  }
+
+  const sessionDir = spillSessionDirName(sessionId)
+  let complete = true
+  for (const dir of dirs) {
+    if (!SPILL_SESSION_RE.test(dir) || dir !== sessionDir) continue
+    const target = join(root, dir)
+    const removed = await cleanupStep(`spill 目录删除失败 ${target}`, () => rm(target, { recursive: true, force: true }))
+    if (!removed) complete = false
+  }
+  return complete
+}
+
 /** 清理投影缓存的存储域和文件，两种会话键都可能存在。 */
 async function eraseProjcache(storageDomain, sessionId) {
   let table
@@ -261,7 +283,14 @@ async function finishDeletion(ctx, sessionId, stagedPaths, residualRoot) {
 
   const sideData = await Promise.all([
     eraseProjcache(ctx.storageDomain, sessionId),
+    // 默认 spill 根目录在系统临时目录下；自定义 spill root 直接扫它的顶层会话目录。
     eraseSessionDirs(spillBase(), spillSessionDirName(sessionId), SPILL_ROOT_RE),
+    (async () => {
+      const configured = ctx.get?.('spillStore')?.root
+      return typeof configured === 'string' && isAbsolute(configured)
+        ? eraseSpillSessionDirs(configured, sessionId)
+        : true
+    })(),
   ])
   if (!sideData.every(Boolean)) return false
 
@@ -305,6 +334,35 @@ async function recoverInterruptedDeletes(ctx) {
   }
 }
 
+/**
+ * 0.2.2-rc.5 的 webServer.register 没有路由级 auth，只有 `/api` 前缀路由会
+ * 经过 Connection 的 Host/Origin 与凭据检查。删除接口不在 `/api` 下，所以
+ * 在缺少 WebServer 传入的已认证 peer 时，向 Connection 补一次同样的判定。
+ * 0.2.3 起提供 admit()；旧版只有 requestRejection()。宿主服务不可用时按
+ * 503 失败关闭，绝不把未准入的请求放行。
+ */
+function hostAdmissionRejection(req, connection) {
+  if (connection === undefined || connection === null) return 503
+  if (typeof connection.admit === 'function') {
+    try {
+      const admission = connection.admit(req)
+      if (admission !== null && typeof admission === 'object') {
+        if ('rejection' in admission) return admission.rejection
+        if ('peer' in admission) return undefined
+      }
+      return 503
+    } catch {
+      return 503
+    }
+  }
+  if (typeof connection.requestRejection !== 'function') return 503
+  try {
+    return connection.requestRejection(req) ?? undefined
+  } catch {
+    return 503
+  }
+}
+
 /** 读一个 JSON 请求体；空体当 {}。 */
 async function readJsonBody(req) {
   const chunks = []
@@ -334,7 +392,19 @@ function registerDeleteRoute(ctx) {
     kind: 'exact',
     path: DELETE_ROUTE,
     auth: 'required',
-    handler: async (req, res) => {
+    handler: async (req, res, peer) => {
+      // 0.2.2-rc.5 没有路由级 auth，且本路由不在 Connection 的 /api 前缀下；
+      // 没有 peer 时必须自己补一次宿主准入。
+      if (peer === undefined) {
+        const rejection = hostAdmissionRejection(req, ctx.connection)
+        if (rejection !== undefined) {
+          return sendJson(res, rejection, {
+            ok: false,
+            code: 'host-admission',
+            error: rejection === 401 ? '未通过宿主认证' : rejection === 403 ? '请求来源不被允许' : '宿主准入暂不可用',
+          })
+        }
+      }
       if (req.method !== 'POST') {
         res.setHeader('allow', 'POST')
         return sendJson(res, 405, { ok: false, error: '请使用 POST' })

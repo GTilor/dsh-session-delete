@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -14,6 +15,8 @@ async function writeLog(path, text) {
   await mkdir(dirname(path), { recursive: true })
   await writeFile(path, text)
 }
+
+const spillDirName = sessionId => `session-${createHash('sha256').update(sessionId).digest('hex').slice(0, 12)}`
 
 async function fixture(t, { relocated = false } = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'dsh-delete-test-'))
@@ -60,6 +63,7 @@ async function fixture(t, { relocated = false } = {}) {
     provide(name, value) { this[name] = value },
     inject(_services, register) { register(this) },
     webServer: { register(value) { route = value } },
+    connection: { admit: () => ({ peer: {} }) },
     waterfall: (_event, _request, next) => next(),
     agents: registry,
     sessions: {
@@ -94,16 +98,84 @@ async function fixture(t, { relocated = false } = {}) {
   const web = Object.create(ctx)
   bindWebAgents(web)
   const webRegistry = web.agents
-  async function remove() {
+  async function remove(peer) {
     const req = Readable.from([Buffer.from(JSON.stringify({ sessionId: target }))])
     req.method = 'POST'
     req.url = route.path
+    req.headers = { host: '127.0.0.1:3080' }
     const res = { setHeader() {}, end(json) { this.body = JSON.parse(json) } }
-    await route.handler(req, res)
+    await route.handler(req, res, peer)
     return { status: res.statusCode, ...res.body }
   }
   return { ctx, home, live, log, remove, start, workspace, webRegistry, registry }
 }
+
+test('host admission rejection prevents deletion before touching history', async t => {
+  const { ctx, log, remove, workspace } = await fixture(t)
+  ctx.connection = { admit: () => ({ rejection: 403 }) }
+  assert.deepEqual(await remove(), {
+    status: 403,
+    ok: false,
+    code: 'host-admission',
+    error: '请求来源不被允许',
+  })
+  assert.deepEqual(workspace.sessionIds, [target, sibling])
+  assert.equal(await readFile(log(target), 'utf8'), 'target history')
+})
+
+test('old DSH requestRejection fallback rejects without admit()', async t => {
+  const { ctx, log, remove, workspace } = await fixture(t)
+  ctx.connection = {
+    requestRejection(request) {
+      assert.equal(request.method, 'POST')
+      return 401
+    },
+  }
+  assert.deepEqual(await remove(), {
+    status: 401,
+    ok: false,
+    code: 'host-admission',
+    error: '未通过宿主认证',
+  })
+  assert.deepEqual(workspace.sessionIds, [target, sibling])
+  assert.equal(await readFile(log(target), 'utf8'), 'target history')
+})
+
+test('old DSH requestRejection fallback allows a trusted request', async t => {
+  const { ctx, remove } = await fixture(t)
+  ctx.connection = { requestRejection: () => undefined }
+  assert.deepEqual(await remove(), { status: 200, ok: true })
+})
+
+test('a missing or failing connection service fails closed', async t => {
+  const { ctx, log, remove, workspace } = await fixture(t)
+  delete ctx.connection
+  assert.deepEqual(await remove(), {
+    status: 503,
+    ok: false,
+    code: 'host-admission',
+    error: '宿主准入暂不可用',
+  })
+  ctx.connection = {
+    admit() { throw new Error('connection unavailable') },
+  }
+  assert.deepEqual(await remove(), {
+    status: 503,
+    ok: false,
+    code: 'host-admission',
+    error: '宿主准入暂不可用',
+  })
+  assert.deepEqual(workspace.sessionIds, [target, sibling])
+  assert.equal(await readFile(log(target), 'utf8'), 'target history')
+})
+
+test('a peer admitted by WebServer skips duplicate connection admission', async t => {
+  const { ctx, remove } = await fixture(t)
+  ctx.connection = {
+    admit() { throw new Error('should not be called') },
+  }
+  assert.deepEqual(await remove({}), { status: 200, ok: true })
+})
 
 test('a running host Agent cannot be deleted, even without a client snapshot', async t => {
   const { ctx, live, log, remove, workspace } = await fixture(t)
@@ -225,6 +297,31 @@ test('opening and deleting the same id exclude each other in either order', asyn
   }
   assert.deepEqual(await remove(), { status: 200, ok: true })
   assert.ok(ctx.agents.get(sibling))
+})
+
+test('deletion clears the target spill directory under the default spill root', async t => {
+  const { remove } = await fixture(t)
+  const spillRoot = join(process.env.DSH_SESSION_DELETE_TMP, 'dsh-spill-abc123')
+  const targetSpill = join(spillRoot, spillDirName(target), 'result.txt')
+  const siblingSpill = join(spillRoot, spillDirName(sibling), 'result.txt')
+  await writeLog(targetSpill, 'target spill')
+  await writeLog(siblingSpill, 'sibling spill')
+  assert.deepEqual(await remove(), { status: 200, ok: true })
+  await assert.rejects(readFile(targetSpill, 'utf8'), { code: 'ENOENT' })
+  assert.equal(await readFile(siblingSpill, 'utf8'), 'sibling spill')
+})
+
+test('deletion clears the target spill directory under a custom spill root', async t => {
+  const { ctx, home, remove } = await fixture(t)
+  const spillRoot = join(home, 'custom-spill')
+  const targetSpill = join(spillRoot, spillDirName(target), 'result.txt')
+  const siblingSpill = join(spillRoot, spillDirName(sibling), 'result.txt')
+  await writeLog(targetSpill, 'target spill')
+  await writeLog(siblingSpill, 'sibling spill')
+  ctx.get = name => name === 'spillStore' ? { root: spillRoot } : undefined
+  assert.deepEqual(await remove(), { status: 200, ok: true })
+  await assert.rejects(readFile(targetSpill, 'utf8'), { code: 'ENOENT' })
+  assert.equal(await readFile(siblingSpill, 'utf8'), 'sibling spill')
 })
 
 for (const relocated of [false, true]) {
