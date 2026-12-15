@@ -52,6 +52,7 @@ async function fixture(t, { relocated = false } = {}) {
       return { agent, async dispose() { live.delete(sessionId); agents.delete(sessionId) } }
     },
     resume({ resumeSessionId }) { return registry.create({ sessionId: resumeSessionId }) },
+    createFromData(data) { return registry.create({ sessionId: data.header.id }) },
   }
   let route
   let recovery
@@ -218,11 +219,12 @@ test('an idle Agent opened by a different owner keeps its session and sidebar en
   assert.equal(await readFile(log(target), 'utf8'), 'target history')
 })
 
-for (const method of ['create', 'resume']) {
+for (const method of ['create', 'resume', 'createFromData']) {
   test(`deletion closes the idle Web agent from ${method} and preserves another open session`, async t => {
     const { ctx, live, log, remove, workspace, webRegistry } = await fixture(t)
     const handle = method === 'create' ? await webRegistry.create({ sessionId: target })
-      : await webRegistry.resume({ resumeSessionId: target })
+      : method === 'resume' ? await webRegistry.resume({ resumeSessionId: target })
+        : await webRegistry.createFromData({ header: { id: target } })
     const dispose = t.mock.method(handle, 'dispose')
     const other = await webRegistry.resume({ resumeSessionId: sibling })
     assert.deepEqual(await remove(), { status: 200, ok: true })

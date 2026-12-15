@@ -26,14 +26,24 @@ export function createWebAgentAccess(registry) {
 
   // Cordis Service.extend preserves the registry API and the calling fiber.
   // In particular, the native controller still owns its agents on shutdown.
-  const webRegistry = registry[Symbol.for('cordis.extend')]({
+  const methods = {
     create(options) {
       return open(options.sessionId, () => registry.create.call(this, options))
     },
     resume(options) {
       return open(options.resumeSessionId, () => registry.resume.call(this, options))
     },
-  })
+  }
+  // 0.3.0 的会话控制器分叉会话时走 createFromData，不经过 create/resume；
+  // 不拦这一条，分叉出来的活会话就没有关闭句柄，删除会被判成被其他组件持有。
+  if (typeof registry.createFromData === 'function') {
+    methods.createFromData = function (data, options) {
+      const id = data?.header?.id
+      if (typeof id !== 'string') return registry.createFromData.call(this, data, options)
+      return open(id, () => registry.createFromData.call(this, data, options))
+    }
+  }
+  const webRegistry = registry[Symbol.for('cordis.extend')](methods)
   return {
     webRegistry,
     beginDelete(id) {
