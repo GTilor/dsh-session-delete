@@ -24,23 +24,23 @@ For CLI installation, use the command below after quitting the desktop app. Chan
 dsh plugin --profile desktop add dsh-session-delete-lite
 ```
 
-To pin a version, use `dsh-session-delete-lite@1.0.4`.
+To pin a version, use `dsh-session-delete-lite@1.1.0`.
 
 ### GitHub
 
 You can also install from the tagged source. In DSH, open **Plugins → Add plugin** and paste:
 
 ```text
-github:GTilor/dsh-session-delete#v1.0.4
+github:GTilor/dsh-session-delete#v1.1.0
 ```
 
 Or from the CLI:
 
 ```bash
-dsh plugin --profile desktop add github:GTilor/dsh-session-delete#v1.0.4
+dsh plugin --profile desktop add github:GTilor/dsh-session-delete#v1.1.0
 ```
 
-You can download the installer and enter its local path in **Add plugin**. [Download the v1.0.4 installer](https://github.com/GTilor/dsh-session-delete/releases/download/v1.0.4/dsh-session-delete-lite-1.0.4.tgz)
+You can download the installer and enter its local path in **Add plugin**. [Download the v1.1.0 installer](https://github.com/GTilor/dsh-session-delete/releases/download/v1.1.0/dsh-session-delete-lite-1.1.0.tgz)
 
 ## Demo
 
@@ -77,7 +77,7 @@ Run `npm test` in the project directory to run the regression tests with tempora
 
 ## Requirements
 
-Supports DeepSeek Harness `0.2.2-rc.5`, `^0.2.3-alpha.2`, `^0.3.0-rc.2` and `^0.4.0-alpha.2`. Deletion of both the current session and a previously opened session was tested end to end in the Web UIs of `0.2.2-rc.5` and `0.2.3-alpha.2`; on `0.3.0-rc.2` and `0.3.0-rc.5` the deletion flow was verified against real JSONL session storage; on `0.4.0-alpha.2` deletion goes through the host session-deletion API. Desktop and `dsh web` share the sidebar and session controller.
+Supports DeepSeek Harness `0.2.2-rc.5`, `^0.2.3-alpha.2`, `^0.3.0-rc.2` and `^0.4.0-alpha.2`. Deletion of both the current session and a previously opened session was tested end to end in the Web UIs of `0.2.2-rc.5` and `0.2.3-alpha.2`; on `0.3.0-rc.2` and `0.3.0-rc.5` the deletion flow was verified against real JSONL session storage; on `0.4.0-alpha.2` the Web UI deletion flow was verified through the host session-deletion API. Desktop and `dsh web` share the sidebar and session controller.
 
 ## Listing
 

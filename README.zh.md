@@ -24,23 +24,23 @@ dsh-session-delete-lite
 dsh plugin --profile desktop add dsh-session-delete-lite
 ```
 
-需要固定版本时，用 `dsh-session-delete-lite@1.0.4`。
+需要固定版本时，用 `dsh-session-delete-lite@1.1.0`。
 
 ### GitHub
 
 也可以用 GitHub 上的 tag 安装。在 DSH 打开 **插件 → 添加插件**，粘贴：
 
 ```text
-github:GTilor/dsh-session-delete#v1.0.4
+github:GTilor/dsh-session-delete#v1.1.0
 ```
 
 或用命令行：
 
 ```bash
-dsh plugin --profile desktop add github:GTilor/dsh-session-delete#v1.0.4
+dsh plugin --profile desktop add github:GTilor/dsh-session-delete#v1.1.0
 ```
 
-你也可以下载安装包，在 **添加插件** 里填入文件的本地路径。[下载 v1.0.4 安装包](https://github.com/GTilor/dsh-session-delete/releases/download/v1.0.4/dsh-session-delete-lite-1.0.4.tgz)
+你也可以下载安装包，在 **添加插件** 里填入文件的本地路径。[下载 v1.1.0 安装包](https://github.com/GTilor/dsh-session-delete/releases/download/v1.1.0/dsh-session-delete-lite-1.1.0.tgz)
 
 ## 使用演示
 
@@ -77,7 +77,7 @@ dsh plugin --profile desktop remove dsh-session-delete-lite
 
 ## 版本要求
 
-支持 DeepSeek Harness `0.2.2-rc.5`、`^0.2.3-alpha.2`、`^0.3.0-rc.2` 和 `^0.4.0-alpha.2`。已在 `0.2.2-rc.5` 和 `0.2.3-alpha.2` 的 Web 界面实测删除当前会话和切走后的会话；`0.3.0-rc.2` 和 `0.3.0-rc.5` 上已用真实 JSONL 会话存储验证删除流程；`0.4.0-alpha.2` 上通过宿主的会话删除接口删除。桌面版与 `dsh web` 共用侧栏和会话控制器。
+支持 DeepSeek Harness `0.2.2-rc.5`、`^0.2.3-alpha.2`、`^0.3.0-rc.2` 和 `^0.4.0-alpha.2`。已在 `0.2.2-rc.5` 和 `0.2.3-alpha.2` 的 Web 界面实测删除当前会话和切走后的会话；`0.3.0-rc.2` 和 `0.3.0-rc.5` 上已用真实 JSONL 会话存储验证删除流程；`0.4.0-alpha.2` 的 Web 界面已通过宿主的会话删除接口验证删除。桌面版与 `dsh web` 共用侧栏和会话控制器。
 
 ## 收录声明
 
