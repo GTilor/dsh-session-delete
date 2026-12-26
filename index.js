@@ -43,6 +43,87 @@ function opLog(line) {
 export const name = 'session-delete-lite'
 export const inject = ['agents']
 
+/** 0.4 起宿主提供正式删除；更早的版本继续走插件自己的 JSONL 清理。 */
+function hostOwnsDeletion(ctx) {
+  return typeof ctx.workspaceRegistry?.deleteSession === 'function' &&
+    typeof ctx.sessionPersistence?.capabilities === 'function'
+}
+
+function officialDeleteError(error) {
+  const name = error?.name
+  if (name === 'WorkspaceSessionDeleteUnsupportedError' || error?.code === 'SESSION_DELETE_UNSUPPORTED') {
+    return Object.assign(new Error('此会话没有可单独删除的 JSONL 文件。SQLite 等共享存储暂不支持删除。'), {
+      statusCode: 409, code: 'unsupported-storage',
+    })
+  }
+  if (name === 'SessionAlreadyOwnedError') {
+    return Object.assign(new Error('另一个进程正在使用这个会话，结束后可以重试'), { statusCode: 409, code: 'writer-held' })
+  }
+  if (name === 'WorkspaceSessionReleaseTimeoutError') {
+    return Object.assign(new Error('会话仍由其他组件持有，释放后可以重试'), { statusCode: 409, code: 'session-held' })
+  }
+  if (name === 'WorkspaceSessionDeleteOriginError') {
+    return Object.assign(new Error('子代理会话只能随创建它的会话一起删除'), { statusCode: 409, code: 'session-held' })
+  }
+  if (name === 'WorkspaceUnknownSessionError') return sessionChanging()
+  return error
+}
+
+async function eraseDeletedSideData(ctx, sessionId) {
+  const sideData = await Promise.all([
+    eraseProjcache(ctx.storageDomain, sessionId),
+    eraseSessionDirs(spillBase(), spillSessionDirName(sessionId), SPILL_ROOT_RE),
+    (async () => {
+      const configured = ctx.get?.('spillStore')?.root
+      return typeof configured === 'string' && isAbsolute(configured)
+        ? eraseSpillSessionDirs(configured, sessionId)
+        : true
+    })(),
+  ])
+  return sideData.every(Boolean)
+}
+
+async function deleteWithHost(ctx, sessionId, live) {
+  if (ctx.sessionPersistence.capabilities()?.delete !== true) {
+    return { status: 409, body: {
+      ok: false,
+      code: 'unsupported-storage',
+      error: '此会话没有可单独删除的 JSONL 文件。SQLite 等共享存储暂不支持删除。',
+    } }
+  }
+  const activity = await ctx.waterfall('workspace/session-activity', { sessionId }, () => Promise.resolve([]))
+  assertIdle(ctx.agents, sessionId, activity)
+  // Web 控制器仍会丢掉关闭句柄；宿主的 session-stop 只取消回合，不会释放这条活会话。
+  if (!await unloadLiveSession(ctx, sessionId, live)) {
+    opLog(`会话仍由其他组件持有 ${sessionId}`)
+    return { status: 409, body: { ok: false, code: 'session-held', error: '会话仍由其他组件持有，释放后可以重试' } }
+  }
+  const stored = await ctx.sessionPersistence.stat(sessionId)
+  let deletedIds = [sessionId]
+  if (stored != null || stillLoaded(ctx, sessionId)) {
+    try {
+      deletedIds = [...await ctx.workspaceRegistry.deleteSession(sessionId)]
+    } catch (error) {
+      if (error?.name === 'WorkspaceSessionDeleteFailedError') {
+        opLog(`未完整删除 ${sessionId}`)
+        return { status: 207, body: { ok: false, partial: true } }
+      }
+      throw officialDeleteError(error)
+    }
+  }
+  if (await ctx.sessionPersistence.stat(sessionId) != null || stillLoaded(ctx, sessionId)) {
+    opLog(`未完整删除 ${sessionId}`)
+    return { status: 207, body: { ok: false, partial: true } }
+  }
+  const cleaned = await Promise.all(deletedIds.map(id => eraseDeletedSideData(ctx, id)))
+  if (!cleaned.every(Boolean)) {
+    opLog(`未完整删除 ${sessionId}`)
+    return { status: 207, body: { ok: false, partial: true } }
+  }
+  opLog(`已删除 ${sessionId}`)
+  return { status: 200, body: { ok: true } }
+}
+
 /** 宿主在真正删除前再查一次活动状态。 */
 function assertIdle(agents, sessionId, activity = []) {
   const agent = agents.get(sessionId)
@@ -421,6 +502,10 @@ function registerDeleteRoute(ctx) {
           const live = ctx.sessions.get(sessionId)
           // 新会话可能还没有文件。先让这条会话的缓冲记录落盘，再问宿主要位置。
           if (live != null) await ctx.sessions.flush(live)
+          if (hostOwnsDeletion(ctx)) {
+            const result = await deleteWithHost(ctx, sessionId, live)
+            return sendJson(res, result.status, result.body)
+          }
           const stored = await ctx.sessionPersistence.stat(sessionId)
           const directory = jsonlSessionDir(stored, sessionId)
           if (stored != null && directory === undefined) {

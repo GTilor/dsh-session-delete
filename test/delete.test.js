@@ -489,6 +489,90 @@ test('an unreadable JSONL log or held lock is kept when DSH cannot identify the 
   assert.deepEqual(workspace.sessionIds, [target, sibling])
 })
 
+function enableHostDeletion(ctx, log, workspace, { canDelete = true } = {}) {
+  ctx.sessionPersistence.capabilities = () => ({ delete: canDelete })
+  ctx.workspaceRegistry.deleteSession = async (id) => {
+    assert.equal(id, target)
+    await rm(dirname(log(id)), { recursive: true, force: true })
+    workspace.detachSession(id)
+    return [id]
+  }
+}
+
+test('DSH 0.4 deletion uses the host deleteSession API after closing the Web agent', async t => {
+  const { ctx, live, log, remove, workspace, webRegistry } = await fixture(t)
+  enableHostDeletion(ctx, log, workspace)
+  const open = t.mock.method(ctx.sessionPersistence, 'open')
+  const handle = await webRegistry.resume({ resumeSessionId: target })
+  const dispose = t.mock.method(handle, 'dispose')
+  assert.deepEqual(await remove(), { status: 200, ok: true })
+  assert.equal(dispose.mock.callCount(), 1)
+  assert.equal(open.mock.callCount(), 0)
+  assert.equal(live.has(target), false)
+  assert.deepEqual(workspace.sessionIds, [sibling])
+  await assert.rejects(readFile(log(target)), { code: 'ENOENT' })
+  assert.equal(await readFile(log(sibling), 'utf8'), 'sibling history')
+})
+
+test('DSH 0.4 refuses shared storage before unloading the live session', async t => {
+  const { ctx, live, log, remove, workspace } = await fixture(t)
+  enableHostDeletion(ctx, log, workspace, { canDelete: false })
+  const session = { id: target }
+  live.set(target, session)
+  const result = await remove()
+  assert.equal(result.status, 409)
+  assert.equal(result.code, 'unsupported-storage')
+  assert.equal(live.get(target), session)
+  assert.deepEqual(workspace.sessionIds, [target, sibling])
+  assert.equal(await readFile(log(target), 'utf8'), 'target history')
+})
+
+test('DSH 0.4 maps a host writer lock to the existing retryable refusal', async t => {
+  const { ctx, log, remove, workspace } = await fixture(t)
+  enableHostDeletion(ctx, log, workspace)
+  ctx.workspaceRegistry.deleteSession = async () => {
+    throw Object.assign(new Error('already owned'), { name: 'SessionAlreadyOwnedError' })
+  }
+  assert.equal((await remove()).code, 'writer-held')
+  assert.deepEqual(workspace.sessionIds, [target, sibling])
+  assert.equal(await readFile(log(target), 'utf8'), 'target history')
+})
+
+test('DSH 0.4 maps a release timeout to session-held and keeps the history', async t => {
+  const { ctx, log, remove, workspace } = await fixture(t)
+  enableHostDeletion(ctx, log, workspace)
+  ctx.workspaceRegistry.deleteSession = async () => {
+    throw Object.assign(new Error('release timed out'), { name: 'WorkspaceSessionReleaseTimeoutError' })
+  }
+  assert.equal((await remove()).code, 'session-held')
+  assert.equal(await readFile(log(target), 'utf8'), 'target history')
+})
+
+test('DSH 0.4 reports a partial host deletion and can retry', async t => {
+  const { ctx, log, remove, workspace } = await fixture(t)
+  enableHostDeletion(ctx, log, workspace)
+  const removeHistory = ctx.workspaceRegistry.deleteSession
+  ctx.workspaceRegistry.deleteSession = async () => {
+    throw Object.assign(new Error('history remained'), { name: 'WorkspaceSessionDeleteFailedError' })
+  }
+  assert.deepEqual(await remove(), { status: 207, ok: false, partial: true })
+  assert.equal(await readFile(log(target), 'utf8'), 'target history')
+  ctx.workspaceRegistry.deleteSession = removeHistory
+  assert.deepEqual(await remove(), { status: 200, ok: true })
+  await assert.rejects(readFile(log(target)), { code: 'ENOENT' })
+  assert.deepEqual(workspace.sessionIds, [sibling])
+})
+
+test('DSH 0.4 still refuses a busy session before calling host deletion', async t => {
+  const { ctx, log, remove, workspace } = await fixture(t)
+  enableHostDeletion(ctx, log, workspace)
+  const deleted = t.mock.method(ctx.workspaceRegistry, 'deleteSession')
+  ctx.agents.set(target, { status: 'running' })
+  assert.equal((await remove()).code, 'session-busy')
+  assert.equal(deleted.mock.callCount(), 0)
+  assert.equal(await readFile(log(target), 'utf8'), 'target history')
+})
+
 test('overlapping requests cannot both start deleting the same session', async t => {
   const { ctx, remove } = await fixture(t)
   const checking = Promise.withResolvers()
