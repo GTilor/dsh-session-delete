@@ -55,7 +55,7 @@ The demo deletes the open **Reading Notes** session from its sidebar menu. After
 - Shows the session name in the confirmation dialog so you can check it before choosing **Delete permanently**.
 - Shows a green check at the top when the session is deleted. If deletion fails or cleanup is incomplete, an amber notice appears and the dialog keeps the reason visible so you can retry.
 
-Deletion removes the JSONL directory DSH identifies for the session, its workspace-list entry, its projection cache and its spilled tool results (the default spill root and a configured spill root). Both default and custom directories are supported. The plugin checks with DSH that the record is gone before reporting success. **Deletion is permanent.**
+On DeepSeek Harness 0.4, deletion uses the host `deleteSession` API after the plugin closes an idle Web session. That host call also removes the session's subagent and side-conversation descendants. On earlier DSH versions, deletion removes the JSONL directory DSH identifies for the session, its workspace-list entry, its projection cache and its spilled tool results (the default spill root and a configured spill root). Both default and custom directories are supported. The plugin checks with DSH that the record is gone before reporting success. **Deletion is permanent.**
 
 SQLite stores multiple sessions in a shared database. For those sessions, the dialog explains the storage limitation and preserves both the history and the sidebar entry.
 
@@ -71,13 +71,13 @@ dsh plugin --profile desktop remove dsh-session-delete-lite
 
 `index.js` handles `POST /_dsh-session-delete/delete`. `client.js` renders the menu row and the confirm dialog through DSH's `sidebar.workspaces.session.menu.item` and `shell.overlay` slots.
 
-When the desktop or Web UI opens a session, `web-agents.js` keeps the handle DSH provides for closing that session. On confirmation the plugin checks for running tasks and queued user messages, closes the idle session, and acquires exclusive write access to its history. It moves the history outside DSH's session scan before clearing caches, the workspace entry, and the staged files. If cleanup is interrupted, the plugin resumes it the next time DSH starts. The dialog explains when another component or process still holds the session.
+When the desktop or Web UI opens a session, `web-agents.js` keeps the handle DSH provides for closing that session. On confirmation the plugin checks for running tasks and queued user messages, then closes the idle session. On DSH 0.4 it asks the host to delete the session. On earlier versions it acquires exclusive write access to the history, moves that history outside DSH's session scan, and clears caches, the workspace entry, and the staged files. If that older cleanup is interrupted, the plugin resumes it the next time DSH starts. The dialog explains when another component or process still holds the session.
 
 Run `npm test` in the project directory to run the regression tests with temporary sessions.
 
 ## Requirements
 
-Supports DeepSeek Harness `0.2.2-rc.5`, `^0.2.3-alpha.2` and `^0.3.0-rc.2`. Deletion of both the current session and a previously opened session was tested end to end in the Web UIs of `0.2.2-rc.5` and `0.2.3-alpha.2`; on `0.3.0-rc.2` the deletion flow was verified against real JSONL session storage. Desktop and `dsh web` share the sidebar and session controller.
+Supports DeepSeek Harness `0.2.2-rc.5`, `^0.2.3-alpha.2`, `^0.3.0-rc.2` and `^0.4.0-alpha.2`. Deletion of both the current session and a previously opened session was tested end to end in the Web UIs of `0.2.2-rc.5` and `0.2.3-alpha.2`; on `0.3.0-rc.2` and `0.3.0-rc.5` the deletion flow was verified against real JSONL session storage; on `0.4.0-alpha.2` deletion goes through the host session-deletion API. Desktop and `dsh web` share the sidebar and session controller.
 
 ## Listing
 
