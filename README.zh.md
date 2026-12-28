@@ -77,7 +77,7 @@ dsh plugin --profile desktop remove dsh-session-delete-lite
 
 ## 版本要求
 
-支持 DeepSeek Harness `0.2.2-rc.5`、`^0.2.3-alpha.2`、`^0.3.0-rc.2` 和 `^0.4.0-alpha.2`。已在 `0.2.2-rc.5` 和 `0.2.3-alpha.2` 的 Web 界面实测删除当前会话和切走后的会话；`0.3.0-rc.2` 和 `0.3.0-rc.5` 上已用真实 JSONL 会话存储验证删除流程；`0.4.0-alpha.2` 的 Web 界面已通过宿主的会话删除接口验证删除。桌面版与 `dsh web` 共用侧栏和会话控制器。
+支持 DeepSeek Harness `0.2.2-rc.5`、`^0.2.3-alpha.2`、`^0.3.0-rc.2` 和 `^0.4.0-alpha.2`。已在 `0.2.2-rc.5` 和 `0.2.3-alpha.2` 的 Web 界面实测删除当前会话和切走后的会话；`0.3.0-rc.2` 和 `0.3.0-rc.5` 上已用真实 JSONL 会话存储验证删除流程；`0.4.0-rc.1` 的 Web 界面已用模拟模型实测删除当前会话，其他会话保留。桌面版与 `dsh web` 共用侧栏和会话控制器。
 
 ## 收录声明
 

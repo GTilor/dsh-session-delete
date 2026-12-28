@@ -77,7 +77,7 @@ Run `npm test` in the project directory to run the regression tests with tempora
 
 ## Requirements
 
-Supports DeepSeek Harness `0.2.2-rc.5`, `^0.2.3-alpha.2`, `^0.3.0-rc.2` and `^0.4.0-alpha.2`. Deletion of both the current session and a previously opened session was tested end to end in the Web UIs of `0.2.2-rc.5` and `0.2.3-alpha.2`; on `0.3.0-rc.2` and `0.3.0-rc.5` the deletion flow was verified against real JSONL session storage; on `0.4.0-alpha.2` the Web UI deletion flow was verified through the host session-deletion API. Desktop and `dsh web` share the sidebar and session controller.
+Supports DeepSeek Harness `0.2.2-rc.5`, `^0.2.3-alpha.2`, `^0.3.0-rc.2` and `^0.4.0-alpha.2`. Deletion of both the current session and a previously opened session was tested end to end in the Web UIs of `0.2.2-rc.5` and `0.2.3-alpha.2`; on `0.3.0-rc.2` and `0.3.0-rc.5` the deletion flow was verified against real JSONL session storage; on `0.4.0-rc.1` the Web UI deletion flow was verified end to end with a mock model, including deleting the current session while another session remained. Desktop and `dsh web` share the sidebar and session controller.
 
 ## Listing
 
